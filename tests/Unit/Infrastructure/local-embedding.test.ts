@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 import { KnowledgeEmbeddingUnavailableException } from '../../../src/KnowledgeBases/Application/Exceptions/knowledge-embedding-unavailable.exception.ts'
@@ -19,8 +18,12 @@ import { LocalEmbeddingTokenizerUnsupportedException } from '../../../src/Shared
 import { LocalEmbeddingVectorMagnitudeException } from '../../../src/Shared/Infrastructure/External/Embedding/Exceptions/local-embedding-vector-magnitude.exception.ts'
 import { LocalEmbeddingWindowVectorsException } from '../../../src/Shared/Infrastructure/External/Embedding/Exceptions/local-embedding-window-vectors.exception.ts'
 import { acquireLocalEmbeddingCapacity } from '../../../src/Shared/Infrastructure/External/Embedding/local-embedding-capacity.ts'
-import { executeLocalEmbedding } from '../../../src/Shared/Infrastructure/External/Embedding/local-embedding-execution.ts'
+import { LocalEmbeddingExecution } from '../../../src/Shared/Infrastructure/External/Embedding/local-embedding-execution.ts'
 import { LocalEmbeddingClient } from '../../../src/Shared/Infrastructure/External/Embedding/local-embedding.client.ts'
+
+const execution = new LocalEmbeddingExecution()
+const executeLocalEmbedding = execution.execute.bind(execution)
+test.after(() => execution.close())
 
 const request = { model: 'original/model', revision: 'pinned', cacheDir: '/unused', texts: ['first'] }
 const workerUrl = new URL('../../Support/local-embedding-worker.fixture.js', import.meta.url)
@@ -73,11 +76,11 @@ test('inference workers do not inherit host entry-point flags or NODE_OPTIONS pr
     import.meta.url,
   )
   const preloadUrl = new URL('../../Support/local-embedding-host-preload.fixture.js', import.meta.url)
-  const script = `import { executeLocalEmbedding } from ${JSON.stringify(executionUrl.href)};
-    const vectors = await executeLocalEmbedding(${JSON.stringify(request)}, 5000, undefined, new URL(${JSON.stringify(workerUrl.href)}));
+  const script = `import { LocalEmbeddingExecution } from ${JSON.stringify(executionUrl.href)};
+    const vectors = await new LocalEmbeddingExecution().execute(${JSON.stringify(request)}, 5000, undefined, new URL(${JSON.stringify(workerUrl.href)}));
     console.log(JSON.stringify(vectors));`
   const { stdout } = await promisify(execFile)(process.execPath, ['--input-type=module', '--eval', script], {
-    env: { ...process.env, NODE_OPTIONS: `--import=${fileURLToPath(preloadUrl)}` },
+    env: { ...process.env, NODE_OPTIONS: `--import=${preloadUrl.href}` },
     timeout: 10000,
   })
   assert.deepEqual(JSON.parse(stdout), [[1, 0]])
@@ -298,4 +301,32 @@ test('worker startup failures preserve the external cause at the execution bound
       return true
     },
   )
+})
+
+test('identity is reused until configuration, timeout, abort or crash replaces the worker', async () => {
+  const owner = new LocalEmbeddingExecution()
+  const run = (text: string, revision = 'a', timeout = 5000, signal?: AbortSignal) =>
+    owner.execute({ ...request, revision, texts: [text] }, timeout, signal, workerUrl)
+  try {
+    const first = await run('identity')
+    assert.deepEqual(await run('identity'), first)
+    const second = await run('identity', 'b')
+    assert.notDeepEqual(second, first)
+    await assert.rejects(run('stall', 'b', 30), LocalEmbeddingRequestTimedOutException)
+    const third = await run('identity', 'b')
+    assert.notDeepEqual(third, second)
+    await assert.rejects(run('stall', 'b', 5000, AbortSignal.timeout(40)), LocalEmbeddingRequestAbortedException)
+    const fourth = await run('identity', 'b')
+    assert.notDeepEqual(fourth, third)
+    await assert.rejects(run('crash', 'b'), LocalEmbeddingExecutionException)
+    assert.notDeepEqual(await run('identity', 'b'), fourth)
+    const active = assert.rejects(run('stall', 'b'), LocalEmbeddingRequestAbortedException)
+    const queued = assert.rejects(run('identity', 'b'), LocalEmbeddingRequestAbortedException)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await owner.close()
+    await Promise.all([active, queued])
+    await assert.rejects(run('identity'), LocalEmbeddingRequestAbortedException)
+  } finally {
+    await owner.close()
+  }
 })
