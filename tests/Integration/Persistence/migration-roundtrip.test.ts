@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { concatMap, firstValueFrom, from, range, toArray } from 'rxjs'
 import type { QueryRunner } from 'typeorm'
 
+import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 import { ChunkModel } from '../../../src/Chunks/Infrastructure/Persistence/TypeORM/Models/chunk.model.ts'
 import { DocumentIndexStatusEnum } from '../../../src/DocumentIndexes/Domain/Enums/document-index-status.enum.ts'
 import { DocumentIndexSuccessReceiptModel } from '../../../src/DocumentIndexes/Infrastructure/Persistence/TypeORM/Models/document-index-success-receipt.model.ts'
@@ -14,7 +15,6 @@ import { DocumentSourceTypeEnum } from '../../../src/Documents/Domain/Enums/docu
 import { DocumentModel } from '../../../src/Documents/Infrastructure/Persistence/TypeORM/Models/document.model.ts'
 import { KnowledgeBaseModel } from '../../../src/KnowledgeBases/Infrastructure/Persistence/TypeORM/Models/knowledge-base.model.ts'
 import { createPersistenceTestDatabase } from '../persistence-test-database.ts'
-import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 
 const tableExistence = (queryRunner: QueryRunner, tablePaths: string[]): Promise<boolean[]> =>
   firstValueFrom(

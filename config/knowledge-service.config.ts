@@ -67,10 +67,10 @@ const toPostgresConnectionUrl = (
 export const hasKnowledgeDatabaseEnv = (env: NodeJS.ProcessEnv = process.env): boolean =>
   Boolean(
     env.DATABASE_HOST?.trim() &&
-      env.DATABASE_PORT &&
-      env.DATABASE_NAME?.trim() &&
-      env.DATABASE_USER?.trim() &&
-      env.DATABASE_PASSWORD !== undefined,
+    env.DATABASE_PORT &&
+    env.DATABASE_NAME?.trim() &&
+    env.DATABASE_USER?.trim() &&
+    env.DATABASE_PASSWORD !== undefined,
   )
 
 export const loadKnowledgeDatabaseConfig = (env: NodeJS.ProcessEnv = process.env): KnowledgeDatabaseConfig => {

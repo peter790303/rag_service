@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { platform, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
@@ -116,7 +116,7 @@ test('Obsidian discovery groups files by nearest CONTEXT.md and falls back outsi
     await mkdir(join(root, 'Collision', 'Foo Bar'), { recursive: true })
     await mkdir(join(root, '.obsidian'), { recursive: true })
     await mkdir(join(root, '.git', 'notes'), { recursive: true })
-    await mkdir(join(root, '.linked-dir'))
+
     await writeFile(join(root, 'README.md'), '# Worker\n')
     await writeFile(join(root, 'BackEnd', 'Agent-Teams', 'CONTEXT.md'), '# Agent Teams\n')
     await writeFile(join(root, 'BackEnd', 'Agent-Teams', 'docs', 'guide.md'), '# Guide\n')
@@ -131,9 +131,6 @@ test('Obsidian discovery groups files by nearest CONTEXT.md and falls back outsi
     await writeFile(join(root, '.git', 'notes', 'history.md'), 'history')
     await writeFile(join(root, 'notes', '.hidden', 'secret.md'), 'hidden')
     await writeFile(join(root, 'notes', 'skip.txt'), 'not markdown')
-    await writeFile(join(root, '.linked-dir', 'external.md'), 'linked directory target')
-    await symlink(join(root, 'notes', 'page.MD'), join(root, 'linked-file.md'))
-    await symlink(join(root, '.linked-dir'), join(root, 'notes', 'linked-dir'))
 
     const first = await discoverMarkdownEntries({ vaultPath: root })
     const second = await discoverMarkdownEntries({ vaultPath: root })
@@ -415,6 +412,32 @@ test('a vault-root CONTEXT.md groups root and nested Markdown under the vault pr
     assert.ok(entries.every((entry) => entry.projectId.startsWith('worker/root-')))
     assert.ok(entries.every((entry) => entry.projectName === 'Worker Obsidian'))
     assert.equal(entries[0].projectId, entries[1].projectId)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('Obsidian discovery excludes file and directory symlinks', async (context) => {
+  const root = await mkdtemp(join(tmpdir(), 'rag-obsidian-link-'))
+  try {
+    await writeFile(join(root, 'original.md'), '# Original')
+    await mkdir(join(root, '.target'))
+    await writeFile(join(root, '.target', 'external.md'), '# Link target')
+    try {
+      await symlink(join(root, 'original.md'), join(root, 'linked.md'), 'file')
+      await symlink(join(root, '.target'), join(root, 'linked-dir'), 'dir')
+    } catch (cause) {
+      if (platform() !== 'win32' || cause.code !== 'EPERM') throw cause
+
+      context.skip('Creating a file symlink requires Windows Developer Mode or symlink privileges')
+
+      return
+    }
+    const entries = await discoverMarkdownEntries({ vaultPath: root })
+    assert.deepEqual(
+      entries.map(({ sourcePath }) => sourcePath),
+      ['original.md'],
+    )
   } finally {
     await rm(root, { recursive: true, force: true })
   }
