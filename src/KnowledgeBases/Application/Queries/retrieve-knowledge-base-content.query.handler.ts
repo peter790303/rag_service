@@ -16,6 +16,7 @@ import type { LoadRetrievalDocumentRevisionsQuery } from '../../../DocumentRevis
 import type { LoadRetrievalDocumentsQueryHandlerContract } from '../../../Documents/Application/Contracts/load-retrieval-documents.query.handler.contract.ts'
 import type { LoadRetrievalDocumentsQuery } from '../../../Documents/Application/Queries/load-retrieval-documents.query.ts'
 import { DocumentReference } from '../../../Documents/Domain/ValueObjects/document-reference.ts'
+import { isWorkArtifactSource } from '../../../Documents/Domain/work-artifact-source.ts'
 import type { LoadRetrievalKnowledgeBaseDocumentsQueryHandlerContract } from '../../../KnowledgeBaseDocuments/Application/Contracts/load-retrieval-knowledge-base-documents.query.handler.contract.ts'
 import type { LoadRetrievalKnowledgeBaseDocumentsQuery } from '../../../KnowledgeBaseDocuments/Application/Queries/load-retrieval-knowledge-base-documents.query.ts'
 import { EmbeddingProvider } from '../../../Shared/Application/Ports/Out/Gateways/embedding-provider.ts'
@@ -227,8 +228,13 @@ export class RetrieveKnowledgeBaseContentQueryHandler {
 
     const documentIds = knowledgeBaseDocuments.map((knowledgeBaseDocument) => knowledgeBaseDocument.documentId)
     const documentsQuery: LoadRetrievalDocumentsQuery = { documentIds }
-    const documents = await this.loadRetrievalDocuments.execute(documentsQuery)
-    const indexesQuery: LoadRetrievalDocumentIndexesQuery = { documentIds }
+    const sourceDocuments = await this.loadRetrievalDocuments.execute(documentsQuery)
+    const excludedIds = new Set(sourceDocuments.filter(isWorkArtifactSource).map((document) => document.id))
+    const documents = sourceDocuments.filter((document) => !excludedIds.has(document.id))
+    knowledgeBaseDocuments = knowledgeBaseDocuments.filter((member) => !excludedIds.has(member.documentId))
+    const indexesQuery: LoadRetrievalDocumentIndexesQuery = {
+      documentIds: documentIds.filter((id) => !excludedIds.has(id)),
+    }
     const indexes = await this.loadRetrievalDocumentIndexes.execute(indexesQuery)
     const revisionsQuery: LoadRetrievalDocumentRevisionsQuery = {
       revisionIds: indexes.map((index) => index.revisionId),

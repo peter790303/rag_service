@@ -16,6 +16,7 @@ import {
   sourceType as obsidianSourceType,
 } from './import-sources/obsidian-reader.mjs'
 import { createDataSource } from '../dist/src/Bootstrap/Persistence/TypeORM/DataSource.js'
+import { isWorkArtifactSource } from '../dist/src/Documents/Domain/work-artifact-source.js'
 import { DocumentIndexImportCommand } from '../dist/src/Documents/Interfaces/Console/Commands/document-index-import-command.js'
 import { DocumentIndexImportModule } from '../dist/src/Documents/Interfaces/Console/Commands/document-index-import.module.js'
 import { loadObsidianImportCatalog } from '../dist/src/Shared/Infrastructure/Persistence/TypeORM/obsidian-import-catalog.js'
@@ -117,10 +118,12 @@ const loadEntries = async () => {
 const run = async () => {
   const { entries, isDefaultManifest } = await loadEntries()
   const preparedEntries = await Promise.all(
-    entries.map(async (entry) => ({
-      entry,
-      content: await sourceReader.readSource(entry),
-    })),
+    entries
+      .filter((entry) => !isWorkArtifactSource(entry))
+      .map(async (entry) => ({
+        entry,
+        content: await sourceReader.readSource(entry),
+      })),
   )
 
   const batches = Array.from({ length: Math.ceil(preparedEntries.length / 8) }, (_, index) =>

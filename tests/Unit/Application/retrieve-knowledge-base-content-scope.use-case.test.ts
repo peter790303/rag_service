@@ -352,3 +352,19 @@ test('required document retrieval does not append historical index chunks as man
     ['Full content for active-index'],
   )
 })
+
+test('old mandatory bundle membership is excluded before readiness and candidate selection', async () => {
+  const snapshot = {
+    ...emptyRetrievalSnapshotFixture,
+    documents: [{ id: 'doc', sourcePath: 'previous-evidence/old.md' }],
+    knowledgeBaseDocuments: [{ documentId: 'doc', activeDocumentIndexId: null, alwaysIncludeFullContent: true }],
+  }
+  const service = new RetrieveKnowledgeBaseContentQueryHandler(
+    ...createRetrievalPersistenceFixture(snapshot).dependencies,
+    { embed: async () => [[1, 0]], modelId: 'test-model' },
+    retrievalProfileFixtures,
+  )
+  const result = await service.execute({ projectId: 'project', queryText: 'old' })
+  assert.ok(result)
+  assert.deepEqual(HybridKnowledgeRetrievalResource.toHybridKnowledgeRetrievalResource(result).matches, [])
+})

@@ -5,6 +5,8 @@ import { isAbsolute, relative, resolve, sep } from 'node:path'
 
 import { load as loadYaml } from 'js-yaml'
 
+import { isWorkArtifactSource } from '../../dist/src/Documents/Domain/work-artifact-source.js'
+
 export const sourceType = 'obsidian'
 
 const knowledgeBaseIdFor = (projectId, sourceKey) => {
@@ -24,6 +26,7 @@ const listMarkdownFiles = async (root) => {
     .filter(
       ({ entry, sourcePath }) =>
         entry.isFile() &&
+        !isWorkArtifactSource({ sourceKey: root, sourcePath }) &&
         sourcePath.split(sep).every((segment) => !segment.startsWith('.')) &&
         entry.name.toLowerCase().endsWith('.md'),
     )

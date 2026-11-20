@@ -442,3 +442,20 @@ test('Obsidian discovery excludes file and directory symlinks', async (context) 
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('vault discovery excludes work bundles and evidence before reading project metadata', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'rag-artifacts-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, 'guide.md'), 'Project note')
+  await Promise.all(
+    ['old-bundle', 'previous-evidence', 'qa-evidence'].map(async (folder) => {
+      await mkdir(join(root, folder))
+      await writeFile(join(root, folder, 'CONTEXT.md'), '---\ninvalid')
+    }),
+  )
+  const entries = await discoverMarkdownEntries({ vaultPath: root })
+  assert.deepEqual(
+    entries.map((entry) => entry.sourcePath),
+    ['guide.md'],
+  )
+})

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import type { PrepareDocumentForIndexRequestCommand } from './prepare-document-for-index-request.command.ts'
 import { Document } from '../../Domain/Entities/document.ts'
+import { InvalidDocumentSourceException } from '../../Domain/Exceptions/invalid-document-source.exception.ts'
+import { isWorkArtifactSource } from '../../Domain/work-artifact-source.ts'
 import { IndexingDocumentAssembler } from '../Assemblers/indexing-document.assembler.ts'
 import type { PrepareDocumentForIndexRequestCommandHandlerContract } from '../Contracts/prepare-document-for-index-request.command.handler.contract.ts'
 import { IndexRequestDocumentUnavailableException } from '../Exceptions/index-request-document-unavailable.exception.ts'
@@ -13,6 +15,9 @@ export class PrepareDocumentForIndexRequestCommandHandler implements PrepareDocu
 
   async execute(sourceDocument: PrepareDocumentForIndexRequestCommand): Promise<Document> {
     const sourceInput = IndexingDocumentAssembler.toDocumentSourceInput(sourceDocument)
+
+    if (isWorkArtifactSource(sourceInput))
+      throw new InvalidDocumentSourceException('Work folders and evidence bundles cannot be indexed.')
 
     const candidate = new Document({
       id: randomUUID(),
