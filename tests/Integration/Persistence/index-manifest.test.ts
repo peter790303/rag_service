@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 import { LoadRetrievalDocumentIndexesQueryHandler } from '../../../src/DocumentIndexes/Application/Queries/load-retrieval-document-indexes.query.handler.ts'
 import { DocumentIndexStatusEnum } from '../../../src/DocumentIndexes/Domain/Enums/document-index-status.enum.ts'
 import { DocumentIndexModel } from '../../../src/DocumentIndexes/Infrastructure/Persistence/TypeORM/Models/document-index.model.ts'
@@ -22,7 +23,6 @@ import { KnowledgeBaseModel } from '../../../src/KnowledgeBases/Infrastructure/P
 import { KnowledgeBaseRepository } from '../../../src/KnowledgeBases/Infrastructure/Persistence/TypeORM/Repositories/knowledge-base.repository.ts'
 import { PersistenceTransaction } from '../../../src/Shared/Infrastructure/Persistence/TypeORM/persistence-transaction.ts'
 import { createPersistenceTestDatabase } from '../persistence-test-database.ts'
-import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 
 class SnapshotCheckingKnowledgeBaseRepository extends KnowledgeBaseRepository {
   constructor(

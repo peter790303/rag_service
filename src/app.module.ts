@@ -4,6 +4,7 @@ import { KnowledgeServiceInfrastructureModule } from './Bootstrap/Nest/Providers
 import { DocumentIndexesController } from './DocumentIndexes/Interfaces/Nest/Controllers/document-indexes.controller.ts'
 import { IndexManifestController } from './DocumentIndexes/Interfaces/Nest/Controllers/index-manifest.controller.ts'
 import { KnowledgeBaseDocumentsController } from './KnowledgeBaseDocuments/Interfaces/Nest/Controllers/knowledge-base-documents.controller.ts'
+import { KnowledgeBaseMcpController } from './KnowledgeBases/Interfaces/Nest/Controllers/knowledge-base-mcp.controller.ts'
 import { KnowledgeBaseRetrievalController } from './KnowledgeBases/Interfaces/Nest/Controllers/knowledge-base-retrieval.controller.ts'
 import { KnowledgeGraphController } from './KnowledgeBases/Interfaces/Nest/Controllers/knowledge-graph.controller.ts'
 import { HealthController } from './Shared/Interfaces/Nest/Controllers/health.controller.ts'
@@ -16,6 +17,7 @@ import { ProjectServiceAuthGuard } from './Shared/Interfaces/Nest/Middleware/pro
     IndexManifestController,
     HealthController,
     DocumentIndexesController,
+    KnowledgeBaseMcpController,
     KnowledgeBaseRetrievalController,
     KnowledgeBaseDocumentsController,
   ],

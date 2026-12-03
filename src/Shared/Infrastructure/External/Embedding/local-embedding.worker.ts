@@ -11,7 +11,7 @@ import { LocalEmbeddingSpecialTokensUnsupportedException } from './Exceptions/lo
 import { LocalEmbeddingTokenizerUnsupportedException } from './Exceptions/local-embedding-tokenizer-unsupported.exception.ts'
 import type { LocalEmbeddingRequest } from './local-embedding-execution.ts'
 
-const run = async (request: LocalEmbeddingRequest): Promise<number[][]> => {
+const load = async (request: Omit<LocalEmbeddingRequest, 'texts'>) => {
   env.allowRemoteModels = false
   const modelDirectory = join(request.cacheDir, request.model, request.revision)
   const [tokenizerJson, tokenizerConfigJson] = await Promise.all([
@@ -30,16 +30,16 @@ const run = async (request: LocalEmbeddingRequest): Promise<number[][]> => {
     device: 'cpu',
     dtype: 'q8',
   })
-  try {
-    const emptyTokens = tokenizer.encode('')
+  const emptyTokens = tokenizer.encode('')
 
-    if (emptyTokens.length !== 2) throw new LocalEmbeddingSpecialTokensUnsupportedException()
+  if (emptyTokens.length !== 2) throw new LocalEmbeddingSpecialTokensUnsupportedException()
 
-    const capacity =
-      Math.min(Number(tokenizer.model_max_length), Number(model.config.max_position_embeddings)) - emptyTokens.length
+  const capacity =
+    Math.min(Number(tokenizer.model_max_length), Number(model.config.max_position_embeddings)) - emptyTokens.length
 
-    return await lastValueFrom(
-      from(request.texts).pipe(
+  const embed = (texts: string[]) =>
+    lastValueFrom(
+      from(texts).pipe(
         concatMap(async (text) => {
           // Tokenize once without truncation; every content token belongs to exactly one bounded window.
           const windows = createTokenWindows(tokenizer.encode(text, { add_special_tokens: false }), capacity)
@@ -70,12 +70,36 @@ const run = async (request: LocalEmbeddingRequest): Promise<number[][]> => {
         toArray(),
       ),
     )
-  } finally {
-    await model.dispose()
-  }
+
+  return { embed, dispose: () => model.dispose() }
 }
 
-void run(workerData as LocalEmbeddingRequest).then(
-  (vectors) => parentPort?.postMessage({ vectors }),
-  (cause: unknown) => parentPort?.postMessage(serializeLocalEmbeddingFailure(cause)),
-)
+const port = parentPort!
+let inference: ReturnType<typeof load> | undefined
+port.on('message', async (texts: string[] | null) => {
+  if (texts === null) {
+    try {
+      const loaded = await inference
+      await loaded?.dispose()
+    } finally {
+      port.close()
+    }
+
+    return
+  }
+
+  let loaded: Awaited<ReturnType<typeof load>>
+  try {
+    inference ??= load(workerData as Omit<LocalEmbeddingRequest, 'texts'>)
+    loaded = await inference
+  } catch (cause) {
+    port.postMessage({ ...serializeLocalEmbeddingFailure(cause), initializationFailed: true })
+
+    return
+  }
+  try {
+    port.postMessage({ vectors: await loaded.embed(texts) })
+  } catch (cause) {
+    port.postMessage(serializeLocalEmbeddingFailure(cause))
+  }
+})

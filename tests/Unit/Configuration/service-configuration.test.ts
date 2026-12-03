@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
 import test from 'node:test'
 
 import { loadKnowledgeServiceConfig } from '../../../config/knowledge-service.config.ts'
@@ -32,10 +33,22 @@ test('RAG config accepts HTTP and HTTPS API URLs', () => {
 test('RAG config requires DATABASE_* connection variables', (context) => {
   context.mock.method(console, 'error', () => {})
 
-  assert.throws(() => loadKnowledgeServiceConfig({ ...validEnvironment, DATABASE_HOST: '' }), ServiceConfigurationException)
-  assert.throws(() => loadKnowledgeServiceConfig({ ...validEnvironment, DATABASE_PORT: '' }), ServiceConfigurationException)
-  assert.throws(() => loadKnowledgeServiceConfig({ ...validEnvironment, DATABASE_NAME: '' }), ServiceConfigurationException)
-  assert.throws(() => loadKnowledgeServiceConfig({ ...validEnvironment, DATABASE_USER: '' }), ServiceConfigurationException)
+  assert.throws(
+    () => loadKnowledgeServiceConfig({ ...validEnvironment, DATABASE_HOST: '' }),
+    ServiceConfigurationException,
+  )
+  assert.throws(
+    () => loadKnowledgeServiceConfig({ ...validEnvironment, DATABASE_PORT: '' }),
+    ServiceConfigurationException,
+  )
+  assert.throws(
+    () => loadKnowledgeServiceConfig({ ...validEnvironment, DATABASE_NAME: '' }),
+    ServiceConfigurationException,
+  )
+  assert.throws(
+    () => loadKnowledgeServiceConfig({ ...validEnvironment, DATABASE_USER: '' }),
+    ServiceConfigurationException,
+  )
 
   const environmentWithoutPassword: NodeJS.ProcessEnv = { ...validEnvironment }
   delete environmentWithoutPassword.DATABASE_PASSWORD
@@ -164,7 +177,7 @@ test('RAG config defaults to original local embedding without an HTTP URL', () =
   assert.equal(config.embeddingModel, 'Xenova/paraphrase-multilingual-MiniLM-L12-v2')
   assert.equal(config.embeddingRevision, '2c4055b12046f11709e9df2c122e59ffbdc2f900')
   assert.equal(config.embeddingDimensions, 384)
-  assert.ok(config.embeddingCacheDir.endsWith('/.cache/embeddings'))
+  assert.equal(config.embeddingCacheDir, resolve('.cache/embeddings'))
 })
 
 test('RAG local embedding requires a custom revision and safe cache identifiers', (context) => {
@@ -204,5 +217,5 @@ test('RAG local embedding requires a custom revision and safe cache identifiers'
     RAG_EMBEDDING_CACHE_DIR: '/cache',
   })
   assert.equal(config.embeddingRevision, 'explicit-sha')
-  assert.equal(config.embeddingCacheDir, '/cache')
+  assert.equal(config.embeddingCacheDir, resolve('/cache'))
 })

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
+import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 import { FindGraphChunkCandidatesQueryHandler } from '../../../src/Chunks/Application/Queries/find-graph-chunk-candidates.query.handler.ts'
 import { LoadGraphChunksQueryHandler } from '../../../src/Chunks/Application/Queries/load-graph-chunks.query.handler.ts'
 import { ChunkModel } from '../../../src/Chunks/Infrastructure/Persistence/TypeORM/Models/chunk.model.ts'
@@ -27,7 +28,6 @@ import { KnowledgeBaseModel } from '../../../src/KnowledgeBases/Infrastructure/P
 import { KnowledgeBaseRepository } from '../../../src/KnowledgeBases/Infrastructure/Persistence/TypeORM/Repositories/knowledge-base.repository.ts'
 import { PersistenceTransaction } from '../../../src/Shared/Infrastructure/Persistence/TypeORM/persistence-transaction.ts'
 import { createPersistenceTestDatabase } from '../persistence-test-database.ts'
-import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 
 class SnapshotCheckingKnowledgeBaseRepository extends KnowledgeBaseRepository {
   constructor(private readonly transaction: PersistenceTransaction) {

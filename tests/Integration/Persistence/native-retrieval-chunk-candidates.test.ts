@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import type { DataSource, EntityManager } from 'typeorm'
 
+import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 import type { FindLexicalChunkCandidatesDTO } from '../../../src/Chunks/Application/DTOs/find-lexical-chunk-candidates.dto.ts'
 import { FindLexicalChunkCandidatesQueryHandler } from '../../../src/Chunks/Application/Queries/find-lexical-chunk-candidates.query.handler.ts'
 import type {
@@ -21,7 +22,6 @@ import { DocumentSourceTypeEnum } from '../../../src/Documents/Domain/Enums/docu
 import { DocumentModel } from '../../../src/Documents/Infrastructure/Persistence/TypeORM/Models/document.model.ts'
 import { PersistenceTransaction } from '../../../src/Shared/Infrastructure/Persistence/TypeORM/persistence-transaction.ts'
 import { createPersistenceTestDatabase } from '../persistence-test-database.ts'
-import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 
 const createEmbeddingVectorFixture = (x: number, y: number): number[] => [x, y, ...Array<number>(382).fill(0)]
 const createChunkIdFixture = (ordinal: number): string => `20000000-0000-4000-8000-${String(ordinal).padStart(12, '0')}`

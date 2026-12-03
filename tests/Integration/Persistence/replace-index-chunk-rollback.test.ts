@@ -4,6 +4,7 @@ import test from 'node:test'
 
 import { QueryFailedError } from 'typeorm'
 
+import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 import { ReplaceIndexChunkCommandHandler } from '../../../src/Chunks/Application/Commands/replace-index-chunk.command.handler.ts'
 import type { MarkdownChunkPlan } from '../../../src/Chunks/Application/DTOs/markdown-chunk-plan.dto.ts'
 import { Chunk } from '../../../src/Chunks/Domain/Entities/chunk.ts'
@@ -36,7 +37,6 @@ import { KnowledgeBaseModel } from '../../../src/KnowledgeBases/Infrastructure/P
 import { PersistenceTransaction } from '../../../src/Shared/Infrastructure/Persistence/TypeORM/persistence-transaction.ts'
 import { createMarkdownChunkPlan } from '../../Support/markdown-chunk-plan.fixture.ts'
 import { createPersistenceTestDatabase } from '../persistence-test-database.ts'
-import { hasKnowledgeDatabaseEnv } from '../../../config/knowledge-service.config.ts'
 
 const lexicalFormatter = new LexicalSearchQueryAdapter()
 const replacementPlan: MarkdownChunkPlan = {

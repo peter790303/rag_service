@@ -1,7 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common'
 
 import { mapEmbeddingResponse } from './Adapters/embedding-response.adapter.ts'
-import { executeLocalEmbedding } from './local-embedding-execution.ts'
+import { LocalEmbeddingExecution } from './local-embedding-execution.ts'
 import {
   KNOWLEDGE_SERVICE_CONFIG,
   type KnowledgeServiceConfig,
@@ -10,7 +10,13 @@ import { KnowledgeEmbeddingUnavailableException } from '../../../../KnowledgeBas
 import { EmbeddingProvider } from '../../../Application/Ports/Out/Gateways/embedding-provider.ts'
 
 @Injectable()
-export class LocalEmbeddingClient extends EmbeddingProvider {
+export class LocalEmbeddingClient extends EmbeddingProvider implements OnModuleDestroy {
+  private readonly execution = new LocalEmbeddingExecution()
+
+  onModuleDestroy(): Promise<void> {
+    return this.execution.close()
+  }
+
   constructor(
     @Inject(KNOWLEDGE_SERVICE_CONFIG)
     private readonly embeddingConfig: Pick<
@@ -29,7 +35,7 @@ export class LocalEmbeddingClient extends EmbeddingProvider {
     if (!texts.length) return []
 
     try {
-      const vectors = await executeLocalEmbedding(
+      const vectors = await this.execution.execute(
         {
           model: this.embeddingConfig.embeddingModel,
           revision: this.embeddingConfig.embeddingRevision,

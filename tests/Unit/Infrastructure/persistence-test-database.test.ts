@@ -20,10 +20,10 @@ const mockDatabaseLifecycle = (
   process.env.DATABASE_USER = 'test'
   process.env.DATABASE_PASSWORD = 'test'
   context.after(() => {
-    for (const [key, value] of Object.entries(originalDatabaseEnv)) {
+    Object.entries(originalDatabaseEnv).forEach(([key, value]) => {
       if (value === undefined) delete process.env[key]
       else process.env[key] = value
-    }
+    })
   })
   const cause = new Error(`failure at ${failure}`)
   const initialized: DataSource[] = []

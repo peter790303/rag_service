@@ -1,11 +1,29 @@
 import assert from 'node:assert/strict'
+import childProcess, { type SpawnOptions } from 'node:child_process'
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
+import test, { mock } from 'node:test'
 
 import { ChunkPlanningUnavailableException } from '../../../src/Chunks/Application/Exceptions/chunk-planning-unavailable.exception.ts'
 import { HostCliChunkPlanningClient } from '../../../src/Chunks/Infrastructure/External/ChunkPlanning/host-cli-chunk-planning.client.ts'
+
+// Windows cannot spawn a shebang script directly. Launch only this suite's fixture through Node.
+test.before(() => {
+  if (process.platform !== 'win32') return
+
+  const spawn = childProcess.spawn
+  mock.method(childProcess, 'spawn', (file: string, args: string[], options: SpawnOptions) =>
+    file.endsWith('codex.mjs') ? spawn(process.execPath, [file, ...args], options) : spawn(file, args, options),
+  )
+  syncBuiltinESMExports()
+})
+
+test.after(() => {
+  mock.restoreAll()
+  syncBuiltinESMExports()
+})
 
 const source = '# Title\r\n\r\nFirst paragraph.\r\n\r\nSecond paragraph.\r\n'
 const createFakeCli = async (body: string): Promise<{ directory: string; executable: string }> => {
