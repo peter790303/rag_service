@@ -67,3 +67,9 @@ npm run retry:failed-jobs -- --id <failed_job_id>
 - Failed job 重試指令只將執行時找到的未重試失敗工作交給既有 worker 排隊處理，不會重試本次執行中才新產生的失敗；可用 `--project` 或 `--id` 限定範圍。成功排隊時會在同一交易刪除原 `failed_jobs` 記錄；若交易失敗，不會建立重試工作，原失敗記錄保留。已重試、已過期或正在執行的工作會列為 skipped；指令成功代表排隊完成，仍需 worker 運作才能完成索引。
 - 匯入設定保存在 `.local/import-manifest.json`，不含文件內容；重建時讀取 vault 最新檔案。只匯入指定清單可用 `npm run import -- obsidian --manifest <path>`。
 - 修改程式後，host 先執行 `npm run build`；Docker 需重建並更新容器。
+
+## 原生 MCP
+
+`/mcp/:projectId` 提供 Streamable HTTP。啟用時在 API 程序設定 `RAG_MCP_PROJECT_TOKENS`，值為 JSON 物件，鍵是專案 ID，值是各自獨立的 32-byte 隨機 base64url token。用戶端對相應的端點加上 `Authorization: Bearer <token>`。本機可用原有的 loopback 位址，跨機器連線使用 HTTPS。
+
+唯一的工具 `knowledge_search` 使用既有的混合檢索，接受 `query`、選填的 `topK` 與 `documentReference`。專案由 URL 和 token 決定。結果提供文件來源、標題與索引中的行範圍。

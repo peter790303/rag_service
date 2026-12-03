@@ -1,5 +1,7 @@
 import { resolve } from 'node:path'
 
+import { z } from 'zod'
+
 import { ServiceConfigurationException } from '../src/KnowledgeBases/Application/Exceptions/service-configuration.exception.ts'
 
 function invalidConfiguration(diagnostic: string): never {
@@ -33,6 +35,7 @@ export interface KnowledgeServiceConfig {
   workerLeaseSeconds: number
   externalRequestTimeoutMs: number
   serviceAuthSecret: string
+  mcpProjectTokens?: ReadonlyMap<string, string>
 }
 
 export const KNOWLEDGE_SERVICE_CONFIG = Symbol('RAG_CONFIG')
@@ -119,6 +122,29 @@ const positiveInteger = (name: string, candidateValue: string | undefined, fallb
   if (!Number.isSafeInteger(parsed) || parsed <= 0) invalidConfiguration(`${name} must be a positive integer`)
 
   return parsed
+}
+
+const mcpProjectTokensSchema = z.record(z.string().regex(/^[a-z0-9-]+$/), z.string().regex(/^[A-Za-z0-9_-]{43,128}$/))
+
+const loadMcpProjectTokens = (value: string): ReadonlyMap<string, string> => {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(value)
+  } catch {
+    invalidConfiguration('RAG_MCP_PROJECT_TOKENS must be a JSON object')
+  }
+
+  const tokens = mcpProjectTokensSchema.safeParse(parsed)
+
+  if (!tokens.success) invalidConfiguration('RAG_MCP_PROJECT_TOKENS must map project IDs to base64url tokens')
+
+  const entries = Object.entries(tokens.data)
+
+  if (new Set(Object.values(tokens.data)).size !== entries.length) {
+    invalidConfiguration('RAG_MCP_PROJECT_TOKENS must contain a distinct token per project')
+  }
+
+  return new Map(entries)
 }
 
 export const loadKnowledgeServiceConfig = (env: NodeJS.ProcessEnv = process.env): KnowledgeServiceConfig => {
@@ -247,5 +273,8 @@ export const loadKnowledgeServiceConfig = (env: NodeJS.ProcessEnv = process.env)
       30000,
     ),
     serviceAuthSecret,
+    ...(env.RAG_MCP_PROJECT_TOKENS?.trim()
+      ? { mcpProjectTokens: loadMcpProjectTokens(env.RAG_MCP_PROJECT_TOKENS) }
+      : {}),
   }
 }
